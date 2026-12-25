@@ -281,7 +281,7 @@ fun RecorderScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    if (isRecording && recordingState is RecordingState.Recording) {
+                    if (recordingState is RecordingState.Recording) {
                         val estSize = FormatUtils.formatFileSize(
                             FormatUtils.estimateBytes(elapsedSeconds, recordingState.bitrateMbps)
                         )

@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-  namespace = "com.joshuaglenlee.screenrecorder"
+  namespace = "com.joshuaglenlee.screenrecorder2"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
   defaultConfig {
-    applicationId = "com.joshuaglenlee.screenrecorder"
+    applicationId = "com.joshuaglenlee.screenrecorder2"
     minSdk = 24
     targetSdk = 37
     versionCode = 1

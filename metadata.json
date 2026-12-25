@@ -1,0 +1,6 @@
+{
+  "name": "Screen Recorder",
+  "description": "Lightweight Android screen recorder with MediaProjection foreground service, H.264/MP4 encoding, customizable quality settings, and an on-device recordings library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

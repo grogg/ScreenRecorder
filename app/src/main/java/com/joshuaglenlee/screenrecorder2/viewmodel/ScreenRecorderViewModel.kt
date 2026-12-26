@@ -92,7 +92,6 @@ class ScreenRecorderViewModel(application: Application) : AndroidViewModel(appli
     fun startRecordingWithOptionalCountdown(
         resultCode: Int,
         resultData: Intent,
-        onRecordingStarted: () -> Unit,
     ) {
         val currentSettings = settings.value
         val dims = computePreviewDimensions(currentSettings.resolution)
@@ -111,7 +110,6 @@ class ScreenRecorderViewModel(application: Application) : AndroidViewModel(appli
             countdownSeconds = currentSettings.countdownSeconds,
         )
         ContextCompat.startForegroundService(context, intent)
-        onRecordingStarted()
     }
 
     fun cancelCountdown() {

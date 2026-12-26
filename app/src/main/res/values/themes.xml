@@ -1,6 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ScreenRecorder" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/surface_obsidian</item>
+    <!-- Edge-to-edge handled via enableEdgeToEdge() and WindowInsetsCompat in MainActivity -->
+    <style name="Theme.ScreenRecorder" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/app_crimson</item>
+        <item name="colorOnPrimary">@color/app_on_crimson</item>
+        <item name="colorPrimaryContainer">@color/app_crimson_container</item>
+        <item name="colorOnPrimaryContainer">@color/app_on_crimson_container</item>
+        <item name="colorSecondary">@color/app_teal</item>
+        <item name="colorOnSecondary">@color/app_surface</item>
+        <item name="colorError">@color/app_error</item>
+        <item name="colorOnError">@color/app_on_crimson</item>
+        <item name="colorErrorContainer">@color/app_error_container</item>
+        <item name="colorOnErrorContainer">@color/app_on_crimson_container</item>
+
+        <item name="android:colorBackground">@color/app_bg</item>
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="colorSurface">@color/app_surface</item>
+        <item name="colorOnSurface">@color/app_ink_primary</item>
+        <item name="colorSurfaceVariant">@color/app_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/app_ink_secondary</item>
+        <item name="colorSurfaceContainerLowest">@color/app_bg</item>
+        <item name="colorSurfaceContainerLow">@color/app_surface</item>
+        <item name="colorSurfaceContainer">@color/app_surface_variant</item>
+        <item name="colorSurfaceContainerHigh">@color/app_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/app_surface_high</item>
+        <item name="colorOutline">@color/app_outline</item>
+        <item name="colorOutlineVariant">@color/app_outline_variant</item>
+
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.DisplayTimer" parent="TextAppearance.Material3.DisplayMedium">
+        <item name="fontFamily">@font/jetbrains_mono</item>
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">46sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.Headline" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">22sp</item>
+        <item name="android:textColor">@color/app_ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/app_ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/app_ink_primary</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.LabelMono" parent="TextAppearance.Material3.LabelMedium">
+        <item name="fontFamily">@font/jetbrains_mono</item>
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="TextAppearance.ScreenRecorder.LabelMonoSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="fontFamily">@font/jetbrains_mono</item>
+        <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.04</item>
+    </style>
+
+    <style name="Widget.ScreenRecorder.ChoiceChip" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.ScreenRecorder.LabelMono</item>
+        <item name="chipBackgroundColor">@color/selector_chip_bg</item>
+        <item name="chipStrokeColor">@color/selector_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/selector_chip_text</item>
+        <item name="checkedIconVisible">true</item>
+        <item name="checkedIconTint">@color/app_on_crimson_container</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+
+    <style name="Widget.ScreenRecorder.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@color/app_crimson_container</item>
+    </style>
+
+    <style name="Widget.ScreenRecorder.RailActiveIndicator" parent="Widget.Material3.NavigationRailView.ActiveIndicator">
+        <item name="android:color">@color/app_crimson_container</item>
+    </style>
+
+    <style name="ShapeAppearance.ScreenRecorder.Thumbnail" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
     </style>
 </resources>

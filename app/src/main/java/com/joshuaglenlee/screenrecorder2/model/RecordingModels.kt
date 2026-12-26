@@ -55,6 +55,7 @@ sealed interface RecordingState {
 }
 
 sealed interface RecordingEvent {
+    data object Started : RecordingEvent
     data class Saved(val uri: Uri?, val displayName: String, val isScopedMediaStore: Boolean) : RecordingEvent
     data class Error(val message: String) : RecordingEvent
 }

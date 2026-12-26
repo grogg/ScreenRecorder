@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Shared in-process state bridge between [com.joshuaglenlee.screenrecorder2.service.ScreenRecordService]
- * and the Compose UI layer. Keeps recording state accurate across rotations and
+ * and the UI layer. Keeps recording state accurate across rotations and
  * external stops (such as the system status bar chip or lock screen).
  */
 object RecordingSessionManager {

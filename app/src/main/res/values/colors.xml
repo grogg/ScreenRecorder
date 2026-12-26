@@ -4,4 +4,35 @@
     <color name="brand_crimson">#FFE53935</color>
     <color name="brand_crimson_dark">#FFC62828</color>
     <color name="surface_obsidian">#FF101014</color>
+
+    <!-- Light Mode Studio palette (follows system theme via values/ and values-night/) -->
+    <color name="app_bg">#FFF6F6F9</color>
+    <color name="app_surface">#FFFFFFFF</color>
+    <color name="app_surface_variant">#FFFFFFFF</color>
+    <color name="app_surface_high">#FFECECF2</color>
+    <color name="app_outline">#FFCCCCD8</color>
+    <color name="app_outline_variant">#FFE2E2EC</color>
+
+    <color name="app_crimson">#FFDC2626</color>
+    <color name="app_crimson_pressed">#FFB91C1C</color>
+    <color name="app_crimson_container">#FFFEE2E2</color>
+    <color name="app_crimson_glow">#26DC2626</color>
+    <color name="app_crimson_glow_idle">#12DC2626</color>
+    <color name="app_crimson_border_live">#8CDC2626</color>
+    <color name="app_on_crimson">#FFFFFFFF</color>
+    <color name="app_on_crimson_container">#FF7F1D1D</color>
+
+    <color name="app_teal">#FF0284C7</color>
+    <color name="app_green">#FF16A34A</color>
+
+    <color name="app_ink_primary">#FF14141A</color>
+    <color name="app_ink_secondary">#FF5A5A6E</color>
+    <color name="app_timer_idle">#995A5A6E</color>
+
+    <!-- Always dark translucent pill over video thumbnails -->
+    <color name="duration_badge_bg">#CC101014</color>
+    <color name="duration_badge_ink">#FFF5F5F8</color>
+
+    <color name="app_error">#FFDC2626</color>
+    <color name="app_error_container">#FFFEE2E2</color>
 </resources>

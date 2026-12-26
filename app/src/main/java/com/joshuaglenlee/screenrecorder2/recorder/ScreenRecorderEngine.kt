@@ -18,9 +18,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Screen recording engine backed by Android's [MediaRecorder] with [MediaRecorder.VideoSource.SURFACE],
  * matching the architecture used by Android System UI's own screen recorder.
  *
- * Delegating H.264 encoder negotiation, SPS/PPS headers, frame timing, EOS draining, and
- * MPEG4Writer track lifecycle to [MediaRecorder] prevents track-state errors and handles
- * single-app capture (e.g. Chrome) reliably across API 24-37.
+ * Accepts an optional pre-bound [existingVirtualDisplay] so Android 14+ single-app capture
+ * (e.g. Google Chrome) can bind its projection immediately on consent even when a start
+ * countdown is configured, then attach the encoder Surface via [VirtualDisplay.setSurface].
  */
 class ScreenRecorderEngine(
     private val context: Context,
@@ -33,6 +33,7 @@ class ScreenRecorderEngine(
     private val outputFileDescriptor: FileDescriptor?,
     private val outputFilePath: String?,
     private val callbackHandler: Handler,
+    private val existingVirtualDisplay: VirtualDisplay? = null,
     private val onFinished: (Result<Unit>, Boolean) -> Unit,
 ) {
 
@@ -44,8 +45,26 @@ class ScreenRecorderEngine(
     private var virtualDisplay: VirtualDisplay? = null
     private var startElapsedMs: Long = 0L
 
-    fun start() {
-        if (!isStarted.compareAndSet(false, true)) return
+    @Volatile
+    private var recorderError: Throwable? = null
+
+    private val virtualDisplayCallback = object : VirtualDisplay.Callback() {
+        override fun onPaused() {
+            Log.d(TAG, "VirtualDisplay paused")
+        }
+
+        override fun onResumed() {
+            Log.d(TAG, "VirtualDisplay resumed")
+        }
+
+        override fun onStopped() {
+            Log.i(TAG, "VirtualDisplay stopped")
+        }
+    }
+
+    /** Returns true if the recorder and VirtualDisplay started successfully. */
+    fun start(): Boolean {
+        if (!isStarted.compareAndSet(false, true)) return false
         var startError: Throwable? = null
         synchronized(lock) {
             try {
@@ -53,16 +72,25 @@ class ScreenRecorderEngine(
                 recorder.prepare()
                 val surface = recorder.surface
 
-                val display = mediaProjection.createVirtualDisplay(
-                    VIRTUAL_DISPLAY_NAME,
-                    width,
-                    height,
-                    densityDpi,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    surface,
-                    null,
-                    callbackHandler,
-                )
+                val display = if (existingVirtualDisplay != null) {
+                    existingVirtualDisplay.surface = surface
+                    existingVirtualDisplay
+                } else {
+                    mediaProjection.createVirtualDisplay(
+                        VIRTUAL_DISPLAY_NAME,
+                        width,
+                        height,
+                        densityDpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                        surface,
+                        virtualDisplayCallback,
+                        callbackHandler,
+                    )
+                }
+
+                if (display == null) {
+                    throw IOException("Unable to create virtual display for capture")
+                }
 
                 recorder.start()
                 mediaRecorder = recorder
@@ -71,6 +99,9 @@ class ScreenRecorderEngine(
             } catch (t: Throwable) {
                 Log.w(TAG, "Failed to start MediaRecorder session", t)
                 startError = t
+                if (existingVirtualDisplay != null && virtualDisplay == null) {
+                    virtualDisplay = existingVirtualDisplay
+                }
                 releaseLocked()
             }
         }
@@ -78,7 +109,9 @@ class ScreenRecorderEngine(
         if (startError != null) {
             isStopped.set(true)
             onFinished(Result.failure(startError), false)
+            return false
         }
+        return true
     }
 
     fun requestStop() {
@@ -114,6 +147,9 @@ class ScreenRecorderEngine(
                         hasValidOutput = true
                     } catch (t: RuntimeException) {
                         Log.w(TAG, "MediaRecorder.stop() failed after ${elapsedMs}ms", t)
+                        if (recorderError == null) {
+                            stopError = t
+                        }
                     }
                 } else {
                     Log.i(TAG, "Recording stopped too quickly (${elapsedMs}ms); discarding empty clip")
@@ -125,12 +161,16 @@ class ScreenRecorderEngine(
             releaseLocked()
         }
 
-        // Extra sanity check for file-path mode on API 24-28.
         if (hasValidOutput && outputFilePath != null) {
             hasValidOutput = hasMinimumOutputSize(File(outputFilePath).length())
         }
 
-        val result = if (stopError != null) Result.failure(stopError) else Result.success(Unit)
+        val finalError = recorderError ?: stopError
+        val result = if (finalError != null && !hasValidOutput) {
+            Result.failure(finalError)
+        } else {
+            Result.success(Unit)
+        }
         onFinished(result, hasValidOutput)
     }
 
@@ -144,6 +184,7 @@ class ScreenRecorderEngine(
 
         recorder.setOnErrorListener { _, what, extra ->
             Log.w(TAG, "MediaRecorder error: what=$what extra=$extra")
+            recorderError = IOException("MediaRecorder error (what=$what, extra=$extra)")
             requestStop()
         }
         recorder.setOnInfoListener { _, what, extra ->
@@ -167,6 +208,7 @@ class ScreenRecorderEngine(
     }
 
     private fun releaseLocked() {
+        runCatching { virtualDisplay?.surface = null }
         runCatching { virtualDisplay?.release() }
         virtualDisplay = null
 
@@ -181,7 +223,7 @@ class ScreenRecorderEngine(
 
     companion object {
         private const val TAG = "ScreenRecorderEngine"
-        private const val VIRTUAL_DISPLAY_NAME = "ScreenRecorderDisplay"
+        const val VIRTUAL_DISPLAY_NAME = "ScreenRecorderDisplay"
         private const val STOP_TIMEOUT_MS = 3_000L
         internal const val MIN_VALID_DURATION_MS = 350L
         internal const val MIN_OUTPUT_BYTES = 1_024L

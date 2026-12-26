@@ -9,6 +9,8 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -41,6 +43,7 @@ class ScreenRecordService : Service() {
     private var callbackThread: HandlerThread? = null
     private var callbackHandler: Handler? = null
     private var mediaProjection: MediaProjection? = null
+    private var pendingVirtualDisplay: VirtualDisplay? = null
     private var recorderEngine: ScreenRecorderEngine? = null
     private var outputTarget: OutputTarget? = null
     private val isStopping = AtomicBoolean(false)
@@ -171,6 +174,23 @@ class ScreenRecordService : Service() {
         projection.registerCallback(projectionCallback, handler)
 
         if (countdownSeconds > 0) {
+            // Bind VirtualDisplay immediately while single-app consent (e.g. Chrome) is fresh,
+            // keeping surface null until countdown completes so Android 14+ won't drop the token.
+            pendingVirtualDisplay = runCatching {
+                projection.createVirtualDisplay(
+                    ScreenRecorderEngine.VIRTUAL_DISPLAY_NAME,
+                    width,
+                    height,
+                    dpi,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    null,
+                    null,
+                    handler,
+                )
+            }.onFailure { t ->
+                Log.w(TAG, "Failed to pre-bind VirtualDisplay during countdown", t)
+            }.getOrNull()
+
             startCountdownThenRecord(
                 initialSeconds = countdownSeconds,
                 projection = projection,
@@ -269,6 +289,9 @@ class ScreenRecordService : Service() {
             )
         }
 
+        val preboundDisplay = pendingVirtualDisplay
+        pendingVirtualDisplay = null
+
         val engine = ScreenRecorderEngine(
             context = this,
             width = width,
@@ -280,24 +303,26 @@ class ScreenRecordService : Service() {
             outputFileDescriptor = target.fileDescriptor?.fileDescriptor,
             outputFilePath = target.filePath,
             callbackHandler = handler,
+            existingVirtualDisplay = preboundDisplay,
             onFinished = { result, hasValidOutput ->
                 handleEngineFinished(target, result, hasValidOutput)
             },
         )
         recorderEngine = engine
 
-        RecordingSessionManager.updateState(
-            RecordingState.Recording(
-                startTimeElapsedMs = SystemClock.elapsedRealtime(),
-                width = width,
-                height = height,
-                frameRate = frameRate,
-                bitrateMbps = bitrateBps / 1_000_000,
-                fileName = target.displayName,
+        if (engine.start()) {
+            RecordingSessionManager.updateState(
+                RecordingState.Recording(
+                    startTimeElapsedMs = SystemClock.elapsedRealtime(),
+                    width = width,
+                    height = height,
+                    frameRate = frameRate,
+                    bitrateMbps = bitrateBps / 1_000_000,
+                    fileName = target.displayName,
+                )
             )
-        )
-
-        engine.start()
+            RecordingSessionManager.emitEvent(RecordingEvent.Started)
+        }
     }
 
     private fun cancelCountdownRunnable() {
@@ -361,6 +386,12 @@ class ScreenRecordService : Service() {
 
     private fun cleanupProjectionAndStopSelf() {
         cancelCountdownRunnable()
+        pendingVirtualDisplay?.let { display ->
+            runCatching { display.surface = null }
+            runCatching { display.release() }
+        }
+        pendingVirtualDisplay = null
+
         val projection = mediaProjection
         mediaProjection = null
         if (projection != null) {
